@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda - Universidad Store</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="app.css" rel="stylesheet">
+    <script src="app.js"></script>
+</head>
+<body>
+<div id="navbar"></div>
+
+<main class="container py-4">
+    <!-- bienvenida -->
+    <section class="hero mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <h1 class="fw-bold mb-2" id="saludo">Hola 👋</h1>
+                <p class="lead mb-3">Encontrá indumentaria, útiles y accesorios oficiales de la universidad.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#catalogo" class="btn btn-light fw-semibold"><i class="bi bi-bag me-1"></i>Ver productos</a>
+                    <a href="pedidos.html" class="btn btn-outline-light"><i class="bi bi-receipt me-1"></i><span id="lnkPedidos">Mis pedidos</span></a>
+                    <a href="admin.html" id="lnkAdmin" class="btn btn-outline-light d-none"><i class="bi bi-speedometer2 me-1"></i>Panel de administración</a>
+                </div>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-end" style="font-size: 4.5rem;">🎓🎒👕</div>
+        </div>
+    </section>
+
+    <!--asistente IA -->
+    <section class="ai-card p-3 p-md-4 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge text-bg-light border text-uppercase" style="color: var(--ai);"><i class="bi bi-stars me-1"></i>IA</span>
+            <h2 class="h6 fw-bold mb-0">Asistente virtual de compras</h2>
+        </div>
+        <p class="text-secondary small mb-3">Contale qué necesitás y te recomienda un producto del catálogo.</p>
+        <form id="iaForm" class="row g-2">
+            <div class="col-md">
+                <input type="text" id="iaQuery" class="form-control" placeholder="Ej: algo para llevar mi notebook, un regalo, ropa para el frío…" maxlength="200">
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" id="iaBtn" class="btn btn-ai w-100"><i class="bi bi-magic me-1"></i>Pedir recomendación</button>
+            </div>
+        </form>
+        <div class="d-flex flex-wrap gap-2 mt-2" id="iaChips">
+            <button type="button" class="chip">Algo para llevar mi laptop</button>
+            <button type="button" class="chip">Ropa oficial</button>
+            <button type="button" class="chip">Material para estudiar</button>
+        </div>
+        <div id="iaRespuesta" class="ai-answer mt-3 d-none"></div>
+    </section>
+
+    <!-- catalogo -->
+    <section id="catalogo">
+        <div class="row g-2 align-items-center mb-3">
+            <div class="col-lg">
+                <h2 class="h4 fw-bold mb-0">Catálogo <span id="countBadge" class="badge text-bg-secondary align-middle fs-6">0</span></h2>
+            </div>
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" id="buscar" class="form-control" placeholder="Buscar producto…">
+                </div>
+            </div>
+            <div class="col-7 col-md-3 col-lg-2">
+                <select id="orden" class="form-select" aria-label="Ordenar">
+                    <option value="nombre">Nombre (A-Z)</option>
+                    <option value="precio-asc">Precio: menor a mayor</option>
+                    <option value="precio-desc">Precio: mayor a menor</option>
+                </select>
+            </div>
+            <div class="col-5 col-md-3 col-lg-auto">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="soloStock">
+                    <label class="form-check-label small" for="soloStock">Solo con stock</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="productosGrid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3">
+            <div class="col-12 text-center py-5 text-secondary"><div class="spinner-border"></div><p class="mt-2">Cargando catálogo…</p></div>
+        </div>
+    </section>
+</main>
+
+<!--carrito -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartCanvas">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title"><i class="bi bi-cart3 me-2"></i>Tu carrito</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-0">
+        <div id="cartItems" class="flex-grow-1 overflow-auto p-3"></div>
+        <div class="border-top p-3">
+            <div class="d-flex justify-content-between fs-5 fw-bold mb-3"><span>Total</span><span id="cartTotal">$0</span></div>
+            <button id="btnCheckout" class="btn btn-primary w-100 py-2 fw-semibold mb-2"><i class="bi bi-bag-check me-1"></i>Confirmar compra</button>
+            <button id="btnVaciar" class="btn btn-outline-secondary w-100 btn-sm">Vaciar carrito</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const me = UCH.requireLogin();
+    const { esc, money, toast } = UCH;
+    const CART_KEY = 'cart_' + (me ? me.username : '');
+    let productos = [];
+    let cart = {};   // { productoId: cantidad }
+
+    function loadCart() { try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; } catch (e) { cart = {}; } }
+    function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {} }
+    const byId = (id) => productos.find((p) => p.id == id);
+
+    // catalogo 
+    async function cargarCatalogo() {
+        try {
+            const data = await UCH.api('/api/catalogo');
+            productos = data.items.map((p) => ({ ...p, id: +p.id, precio: +p.precio, stock: +p.stock, version: +p.version }));
+            // Limpia del carrito lo que ya no existe o ya no tiene stock
+            for (const id of Object.keys(cart)) {
+                const p = byId(id);
+                if (!p || p.stock <= 0) delete cart[id];
+                else cart[id] = Math.min(cart[id], p.stock);
+            }
+            saveCart();
+            renderCatalogo();
+            renderCarrito();
+        } catch (err) {
+            document.getElementById('productosGrid').innerHTML =
+                `<div class="col-12"><div class="alert alert-danger">No se pudo cargar el catálogo: ${esc(err.message)}</div></div>`;
+        }
+    }
+
+    function renderCatalogo() {
+        const q = document.getElementById('buscar').value.trim().toLowerCase();
+        const orden = document.getElementById('orden').value;
+        const soloStock = document.getElementById('soloStock').checked;
+
+        let lista = productos.filter((p) => (!q || (p.nombre + ' ' + (p.descripcion || '')).toLowerCase().includes(q)) && (!soloStock || p.stock > 0));
+        lista.sort((a, b) => orden === 'precio-asc' ? a.precio - b.precio : orden === 'precio-desc' ? b.precio - a.precio : a.nombre.localeCompare(b.nombre, 'es'));
+
+        document.getElementById('countBadge').textContent = lista.length;
+        const grid = document.getElementById('productosGrid');
+        if (!lista.length) {
+            grid.innerHTML = `<div class="col-12"><div class="empty-state"><i class="bi bi-search"></i><p class="mt-2 mb-0">No encontramos productos con ese criterio.</p></div></div>`;
+            return;
+        }
+        grid.innerHTML = lista.map((p) => {
+            const v = UCH.visual(p);
+            const enCarrito = cart[p.id] || 0;
+            const badge = p.stock <= 0 ? '<span class="badge text-bg-danger stock-badge">Sin stock</span>'
+                        : p.stock <= 5 ? `<span class="badge text-bg-warning stock-badge">¡Últimas ${p.stock}!</span>`
+                        : '<span class="badge text-bg-success stock-badge">Disponible</span>';
+            return `
+            <div class="col">
+              <div class="card product-card h-100">
+                <div class="product-media" style="background:${v.bg}">
+                    <span class="product-emoji">${v.emoji}</span>${badge}
+                    <span class="price-tag">${money(p.precio)}</span>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h3 class="h6 fw-bold mb-1">${esc(p.nombre)}</h3>
+                    <p class="small text-secondary product-desc mb-2">${esc(p.descripcion || 'Sin descripción')}</p>
+                    <div class="small text-secondary mb-3">Stock: <strong>${p.stock}</strong>${enCarrito ? ` · <span class="text-primary">${enCarrito} en tu carrito</span>` : ''}</div>
+                    <button class="btn btn-primary mt-auto" data-add="${p.id}" ${p.stock <= 0 || enCarrito >= p.stock ? 'disabled' : ''}>
+                        <i class="bi bi-cart-plus me-1"></i>${p.stock <= 0 ? 'Sin stock' : enCarrito >= p.stock ? 'Máximo en carrito' : 'Agregar al carrito'}
+                    </button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+    }
+
+    // carrito 
+    function agregar(id) {
+        const p = byId(id);
+        if (!p) return;
+        if ((cart[id] || 0) >= p.stock) { toast('No hay más stock de este producto', 'warning'); return; }
+        cart[id] = (cart[id] || 0) + 1;
+        saveCart(); renderCarrito(); renderCatalogo();
+        toast(`«${p.nombre}» agregado al carrito`);
+    }
+    function cambiarCantidad(id, delta) {
+        const p = byId(id);
+        if (!p) return;
+        const n = (cart[id] || 0) + delta;
+        if (n <= 0) delete cart[id];
+        else if (n > p.stock) { toast('No hay más stock de este producto', 'warning'); return; }
+        else cart[id] = n;
+        saveCart(); renderCarrito(); renderCatalogo();
+    }
+
+    function renderCarrito() {
+        const ids = Object.keys(cart).filter((id) => byId(id));
+        const total = ids.reduce((s, id) => s + byId(id).precio * cart[id], 0);
+        const unidades = ids.reduce((s, id) => s + cart[id], 0);
+        document.querySelectorAll('.cart-count').forEach((b) => { b.textContent = unidades; });
+
+        document.getElementById('cartTotal').textContent = money(total);
+        document.getElementById('btnCheckout').disabled = !ids.length;
+        document.getElementById('btnVaciar').disabled = !ids.length;
+        document.getElementById('cartItems').innerHTML = ids.length ? ids.map((id) => {
+            const p = byId(id), v = UCH.visual(p);
+            return `
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="thumb" style="background:${v.bg}">${v.emoji}</span>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold small">${esc(p.nombre)}</div>
+                    <div class="text-secondary small">${money(p.precio)} c/u</div>
+                    <div class="btn-group btn-group-sm mt-1">
+                        <button class="btn btn-outline-secondary" data-minus="${id}">−</button>
+                        <span class="btn btn-outline-secondary disabled px-3">${cart[id]}</span>
+                        <button class="btn btn-outline-secondary" data-plus="${id}">+</button>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold">${money(p.precio * cart[id])}</div>
+                    <button class="btn btn-sm text-danger p-0" data-del="${id}" title="Quitar"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>`;
+        }).join('') : `<div class="empty-state"><i class="bi bi-cart"></i><p class="mt-2 mb-0">Tu carrito está vacío</p></div>`;
+    }
+
+    async function confirmarCompra() {
+        const items = Object.keys(cart).filter((id) => byId(id)).map((id) => ({ producto_id: +id, cantidad: cart[id], version: byId(id).version }));
+        if (!items.length) return;
+        const btn = document.getElementById('btnCheckout');
+        btn.disabled = true;
+        try {
+            const data = await UCH.api('/api/pedidos', { method: 'POST', body: { items } });
+            cart = {}; saveCart();
+            toast(`¡Compra confirmada! Total ${money(data.total)}`);
+            bootstrap.Offcanvas.getOrCreateInstance('#cartCanvas').hide();
+        } catch (err) {
+            toast(err.message, 'danger');
+        }
+        await cargarCatalogo();   // refresca stock y versiones
+    }
+
+    // asistente IA 
+    async function pedirRecomendacion(texto) {
+        const box = document.getElementById('iaRespuesta');
+        const btn = document.getElementById('iaBtn');
+        box.classList.remove('d-none');
+        box.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Pensando una recomendación…';
+        btn.disabled = true;
+        try {
+            const data = await UCH.api('/api/ia', { method: 'POST', body: { accion: 'recomendar', texto } });
+            box.innerHTML = `<i class="bi bi-stars me-1" style="color:var(--ai)"></i>${esc(data.resultado)}
+                <div class="small text-secondary mt-1">Modelo: ${esc(data.modelo || '')}</div>`;
+        } catch (err) {
+            box.innerHTML = `<i class="bi bi-exclamation-triangle text-danger me-1"></i>${esc(err.message)}`;
+        } finally { btn.disabled = false; }
+    }
+
+    // eventos
+    document.getElementById('productosGrid').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-add]');
+        if (b) agregar(+b.dataset.add);
+    });
+    document.getElementById('cartItems').addEventListener('click', (e) => {
+        const t = e.target.closest('button');
+        if (!t) return;
+        if (t.dataset.plus) cambiarCantidad(+t.dataset.plus, 1);
+        if (t.dataset.minus) cambiarCantidad(+t.dataset.minus, -1);
+        if (t.dataset.del) { delete cart[t.dataset.del]; saveCart(); renderCarrito(); renderCatalogo(); }
+    });
+    document.getElementById('btnCheckout').addEventListener('click', confirmarCompra);
+    document.getElementById('btnVaciar').addEventListener('click', () => { cart = {}; saveCart(); renderCarrito(); renderCatalogo(); });
+    ['buscar', 'orden', 'soloStock'].forEach((id) => document.getElementById(id).addEventListener('input', renderCatalogo));
+    document.getElementById('iaForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = document.getElementById('iaQuery').value.trim();
+        if (!q) { toast('Escribí qué estás buscando', 'warning'); return; }
+        pedirRecomendacion(q);
+    });
+    document.getElementById('iaChips').addEventListener('click', (e) => {
+        if (!e.target.classList.contains('chip')) return;
+        document.getElementById('iaQuery').value = e.target.textContent;
+        pedirRecomendacion(e.target.textContent);
+    });
+
+    // inicio
+    if (me) {
+        UCH.navbar('tienda', { cart: true });
+        const admin = me.rol === 'admin';
+        document.getElementById('saludo').textContent = `Hola, ${me.nombre.split(' ')[0]} 👋`;
+        document.getElementById('lnkPedidos').textContent = admin ? 'Ver pedidos' : 'Mis pedidos';
+        document.getElementById('lnkAdmin').classList.toggle('d-none', !admin);   // los usuarios normales no ven nada de gestión
+        if (new URLSearchParams(location.search).has('denegado')) {
+            toast('No tenés permisos para entrar a esa sección', 'warning');
+            history.replaceState(null, '', 'index.html');
+        }
+        loadCart();
+        cargarCatalogo();
+    }
+</script>
+</body>
+</html>

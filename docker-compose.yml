@@ -1,0 +1,89 @@
+#los servicios PHP comparten la misma imagen (se compila una sola vez, ver servicios/Dockerfile)
+x-php-env: &php-env
+  DB_HOST: db
+  DB_NAME: ecommerce_mvp
+  DB_USER: root
+  DB_PASS: root_password
+  SSO_SECRET: ${SSO_SECRET:-mi_clave_secreta_del_sso}
+
+x-php-service: &php-service
+  build: ./servicios
+  image: ecommerce-php:8.2
+  restart: unless-stopped
+  environment: *php-env
+  depends_on:
+    db:
+      condition: service_healthy
+  networks:
+    - ecommerce-net
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: ecommerce_db
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: ecommerce_mvp
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks:
+      - ecommerce-net
+
+  #servicio de autenticación (SSO): emite el access token, va en su propio contenedor porque es el "proveedor de identidad"
+  servicio-auth:
+    <<: *php-service
+    container_name: servicio_auth
+    environment:
+      <<: *php-env
+      ADMIN_CODE: ${ADMIN_CODE:-UCH-ADMIN-2026}
+    volumes:
+      - ./servicios:/var/www/servicios:ro
+
+  #servicios de la tienda (catalogo, productos, pedidos, perfil e ia): todos juntos en UN solo contenedor
+  # el gateway decide a qué script va cada ruta (ver gateway/nginx.conf)
+  servicios-tienda:
+    <<: *php-service
+    container_name: servicios_tienda
+    environment:
+      <<: *php-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-gemini-3.5-flash-lite,gemini-3.8-flash}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-meta-llama/llama-3.3-70b-instruct:free}
+    volumes:
+      - ./servicios:/var/www/servicios:ro
+
+  api-gateway:
+    image: nginx:alpine
+    container_name: ecommerce_gateway
+    restart: always
+    ports:
+      - "8090:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - servicio-auth
+      - servicios-tienda
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    driver: bridge
+
+volumes:
+  db_data:

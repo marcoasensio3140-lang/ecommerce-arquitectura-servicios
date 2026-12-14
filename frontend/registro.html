@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear cuenta - Universidad Store</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="app.css" rel="stylesheet">
+    <script src="app.js"></script>
+</head>
+<body>
+<main class="auth-wrap">
+    <div class="auth-card card shadow-lg">
+        <div class="row g-0">
+            <div class="col-lg-5 auth-side d-flex flex-column justify-content-between">
+                <div>
+                    <span class="brand-mark mb-4" style="background: rgba(255,255,255,.2);"><i class="bi bi-mortarboard-fill"></i></span>
+                    <h1 class="h3 fw-bold">Sumate a Universidad Store</h1>
+                    <p class="opacity-75">Creá tu cuenta en un minuto y elegí cómo vas a usar la tienda.</p>
+                </div>
+                <div class="small opacity-90 mt-4">
+                    <p class="mb-2"><i class="bi bi-person-check me-2"></i><strong>Usuario:</strong> compra productos, usa el carrito y consulta sus pedidos.</p>
+                    <p class="mb-0"><i class="bi bi-person-gear me-2"></i><strong>Administrador:</strong> además gestiona el inventario (alta, modificación y baja) y ve todos los pedidos.</p>
+                </div>
+            </div>
+            <div class="col-lg-7 bg-body">
+                <div class="p-4 p-md-5">
+                    <h2 class="h4 fw-bold mb-1">Crear cuenta</h2>
+                    <p class="text-secondary mb-4">Completá tus datos para registrarte.</p>
+
+                    <div id="regError" class="alert alert-danger d-none py-2" role="alert"></div>
+
+                    <form id="registerForm" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tipo de cuenta</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="rol" id="rolUsuario" value="usuario" checked>
+                                    <label class="role-option d-block" for="rolUsuario">
+                                        <i class="bi bi-person fs-4 text-primary"></i>
+                                        <span class="d-block fw-semibold">Usuario</span>
+                                        <small class="text-secondary">Estudiante o miembro de la universidad</small>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="rol" id="rolAdmin" value="admin">
+                                    <label class="role-option d-block" for="rolAdmin">
+                                        <i class="bi bi-shield-check fs-4 text-danger"></i>
+                                        <span class="d-block fw-semibold">Administrador</span>
+                                        <small class="text-secondary">Gestiona la tienda</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="adminCodeBox" class="mb-3 d-none">
+                            <label for="regCodigo" class="form-label fw-semibold">Código de administrador</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-key"></i></span>
+                                <input type="password" id="regCodigo" class="form-control" autocomplete="off" placeholder="Código secreto entregado por la universidad">
+                            </div>
+                            <div class="form-text">Sin este código no se puede crear una cuenta de administrador.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="regNombre" class="form-label fw-semibold">Nombre completo</label>
+                            <input type="text" id="regNombre" class="form-control" autocomplete="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="regUsername" class="form-label fw-semibold">Nombre de usuario</label>
+                            <div class="input-group">
+                                <span class="input-group-text">@</span>
+                                <input type="text" id="regUsername" class="form-control" autocomplete="username" required>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="regPassword" class="form-label fw-semibold">Contraseña</label>
+                                <input type="password" id="regPassword" class="form-control" autocomplete="new-password" minlength="6" required>
+                                <div class="form-text">Mínimo 6 caracteres.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="regPassword2" class="form-label fw-semibold">Repetir contraseña</label>
+                                <input type="password" id="regPassword2" class="form-control" autocomplete="new-password" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btnReg" class="btn btn-primary w-100 py-2 fw-semibold">
+                            <span class="spinner-border spinner-border-sm me-2 d-none" id="spin"></span>Crear cuenta
+                        </button>
+                    </form>
+
+                    <p class="text-center text-secondary small mt-4 mb-0">
+                        ¿Ya tenés cuenta? <a href="login.html" class="fw-semibold text-decoration-none">Iniciá sesión</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const err = document.getElementById('regError');
+    const showError = (m) => { err.textContent = m; err.classList.remove('d-none'); };
+    const rolSeleccionado = () => document.querySelector('input[name="rol"]:checked').value;
+
+    // El campo del código solo aparece si se elige "Administrador"
+    document.querySelectorAll('input[name="rol"]').forEach((r) => r.addEventListener('change', () => {
+        document.getElementById('adminCodeBox').classList.toggle('d-none', rolSeleccionado() !== 'admin');
+    }));
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        err.classList.add('d-none');
+        const nombre = document.getElementById('regNombre').value.trim();
+        const username = document.getElementById('regUsername').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const rol = rolSeleccionado();
+        const codigo_admin = document.getElementById('regCodigo').value;
+
+        if (!nombre || !username || !password) { showError('Completá todos los campos.'); return; }
+        if (password.length < 6) { showError('La contraseña debe tener al menos 6 caracteres.'); return; }
+        if (password !== document.getElementById('regPassword2').value) { showError('Las contraseñas no coinciden.'); return; }
+        if (rol === 'admin' && !codigo_admin) { showError('Ingresá el código de administrador.'); return; }
+
+        const btn = document.getElementById('btnReg');
+        btn.disabled = true;
+        document.getElementById('spin').classList.remove('d-none');
+        try {
+            const res = await fetch('/api/auth/registro', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nombre, username, password, rol, codigo_admin })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                sessionStorage.setItem('registro_ok', data.message);
+                window.location.href = 'login.html';
+            } else {
+                showError(data.message || 'No se pudo crear la cuenta');
+            }
+        } catch (e2) {
+            showError('No se pudo contactar al servidor. Verificá que Docker esté encendido.');
+        } finally {
+            btn.disabled = false;
+            document.getElementById('spin').classList.add('d-none');
+        }
+    });
+</script>
+</body>
+</html>
